@@ -1,0 +1,52 @@
+#!/bin/sh
+set -eu
+
+: "${JUICEBOX_JAR:=/opt/juicebox/juicebox.jar}"
+: "${JUICEBOX_VERSION_FILE:=/opt/juicebox/VERSION}"
+: "${JUICEBOX_JAVA_XMS:=512m}"
+: "${JUICEBOX_JAVA_XMX:=2048m}"
+
+if [ -r "$JUICEBOX_VERSION_FILE" ]; then
+    JUICEBOX_VERSION="$(cat "$JUICEBOX_VERSION_FILE")"
+else
+    JUICEBOX_VERSION=unknown
+fi
+
+usage() {
+    cat <<EOF
+juicebox - direct Java launcher for Juicebox GUI ${JUICEBOX_VERSION}
+
+Usage:
+  juicebox [juicebox-args...]
+  juicebox --help
+  juicebox --version
+
+Environment:
+  JUICEBOX_JAVA_XMS   Java initial heap size (default: ${JUICEBOX_JAVA_XMS})
+  JUICEBOX_JAVA_XMX   Java maximum heap size (default: ${JUICEBOX_JAVA_XMX})
+  JUICEBOX_JAR        Juicebox jar path (default: ${JUICEBOX_JAR})
+
+Notes:
+  This launcher requires an X display. For normal TAFFISH browser access, use:
+    taf-juicebox juicebox-gui
+EOF
+}
+
+case "${1:-}" in
+    -h|--help)
+        usage
+        exit 0
+        ;;
+    -v|--version)
+        printf 'Juicebox GUI %s\n' "$JUICEBOX_VERSION"
+        exit 0
+        ;;
+esac
+
+if [ -z "${DISPLAY:-}" ]; then
+    echo "juicebox: no X DISPLAY is available." >&2
+    echo "Use 'taf-juicebox juicebox-gui' for browser-accessible noVNC mode." >&2
+    exit 2
+fi
+
+exec java -Xms"${JUICEBOX_JAVA_XMS}" -Xmx"${JUICEBOX_JAVA_XMX}" -jar "${JUICEBOX_JAR}" "$@"

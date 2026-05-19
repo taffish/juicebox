@@ -1,0 +1,49 @@
+[package]
+name = "juicebox"
+kind = "tool"
+version = "3.1.4"
+release = 1
+license = "Apache-2.0"
+main = "src/main.taf"
+
+[repository]
+url = "https://github.com/taffish/juicebox"
+
+[command]
+name = "taf-juicebox"
+
+[meta]
+domain = "bio"
+categories = ["hic", "chromatin-conformation", "contact-map", "3d-genome", "genomics", "viewer"]
+keywords = ["juicebox", "juicebox-gui", "hic", "contact-map", "3d-genome", "visualization", "assembly", "vnc", "novnc"]
+description = "Juicebox GUI 3.1.4 for interactive Hi-C contact map and genome assembly visualization through a browser-accessible noVNC session."
+
+[runtime]
+pipe = true
+command_mode = true
+
+[container]
+image = "ghcr.io/taffish/juicebox:3.1.4-r1"
+dockerfile = "docker/Dockerfile"
+build_platforms = "linux/amd64,linux/arm64"
+
+[upstream]
+name = "Juicebox GUI"
+type = "github"
+repo = "aidenlab/JuiceboxGUI"
+homepage = "https://aidenlab.org/juicebox/"
+release_url = "https://github.com/aidenlab/JuiceboxGUI/releases/tag/v3.1.4"
+downloads = "https://github.com/aidenlab/JuiceboxGUI/releases/download/v3.1.4/juicebox.jar"
+version = "3.1.4"
+license = "MIT"
+citation = "Durand et al. 2016, Juicebox Provides a Visualization System for Hi-C Contact Maps with Unlimited Zoom."
+doi = "10.1016/j.cels.2015.07.012"
+pmid = "27467250"
+watch = "releases"
+strip_prefix = "v"
+
+[smoke]
+backend = "docker"
+timeout = 180
+exist = ["juicebox", "juicebox-gui", "java", "Xvfb", "xvfb-run", "x11vnc", "websockify", "openbox", "curl", "unzip", "sh"]
+test = ["juicebox --version | grep -Fx 'Juicebox GUI 3.1.4' >/dev/null && unzip -p /opt/juicebox/juicebox.jar META-INF/MANIFEST.MF | grep -F 'Main-Class: juicebox.MainWindow' >/dev/null", "juicebox --help | grep -F 'direct Java launcher for Juicebox GUI 3.1.4' >/dev/null && juicebox-gui --help | grep -F 'browser-accessible noVNC session' >/dev/null", "juicebox 2>&1 | grep -F 'no X DISPLAY is available' >/dev/null", "juicebox-gui --help >/dev/null && (JUICEBOX_JAVA_XMX=512m juicebox-gui --geometry 800x600 >/tmp/taf-juicebox-gui.log 2>&1 & pid=$!; ok=0; i=0; while [ $i -lt 45 ]; do if curl -fs http://127.0.0.1:5801/vnc.html >/dev/null 2>&1; then ok=1; break; fi; i=$((i + 1)); sleep 1; done; kill $pid 2>/dev/null || true; wait $pid >/dev/null 2>&1 || true; test $ok -eq 1 && grep -F 'http://127.0.0.1:5801/vnc.html?autoconnect=1&resize=scale' /tmp/taf-juicebox-gui.log >/dev/null && grep -F 'Juicebox GUI is starting.' /tmp/taf-juicebox-gui.log >/dev/null)"]
